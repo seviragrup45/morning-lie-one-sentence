@@ -1,50 +1,83 @@
-"""Competition entry generator for One Sentence: The Lie You Tell Yourself Every Morning."""
+"""Entry generator for One Sentence: The Lie You Tell Yourself Every Morning."""
 
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
 from pathlib import Path
-import sys
+from typing import Sequence
 
-DEFAULT_OUTPUT = Path("/output/entry.txt")
-MIN_CHARS = 1
-MAX_CHARS = 240
 
-ENTRY = (
-    'At 6:56 I wipe the steam off around the curled sticky note saying "Call Mom" '
-    "and tell myself I'll sound less tired at six, though I re-taped it in April."
+DEFAULT_DESTINATION = Path("/output/entry.txt")
+MIN_CHARACTERS = 1
+MAX_CHARACTERS = 240
+ENCODING = "utf-8"
+
+MORNING_LIE = (
+    "At 6:52 I slide the pink shutoff notice back under the toaster and tell "
+    "myself I'll pay it once Dave sends his half, though his keys haven't left "
+    "the hook since March."
 )
 
 
-def validate_entry(text: str) -> str:
-    """Ensure the entry is valid UTF-8, non-blank, and within length bounds."""
-    if not isinstance(text, str):
-        raise TypeError("Entry must be a string.")
-    text.encode("utf-8")
-    if not text.strip():
-        raise ValueError("Entry must not be empty or whitespace only.")
-    length = len(text)
-    if not (MIN_CHARS <= length <= MAX_CHARS):
+@dataclass(frozen=True)
+class GatePolicy:
+    min_chars: int = MIN_CHARACTERS
+    max_chars: int = MAX_CHARACTERS
+    encoding: str = ENCODING
+
+
+@dataclass(frozen=True)
+class EntryPayload:
+    text: str
+    char_count: int
+    byte_count: int
+
+
+def inspect_payload(raw_text: str, policy: GatePolicy) -> EntryPayload:
+    """Validate text against the competition gate and return measured metadata."""
+    if not isinstance(raw_text, str):
+        raise TypeError("Entry text must be a string.")
+    if not raw_text.strip():
+        raise ValueError("Entry text cannot be empty or whitespace only.")
+    encoded = raw_text.encode(policy.encoding)
+    char_count = len(raw_text)
+    if char_count < policy.min_chars or char_count > policy.max_chars:
         raise ValueError(
-            f"Entry length {length} is outside allowed range [{MIN_CHARS}, {MAX_CHARS}]."
+            f"Entry length {char_count} is outside [{policy.min_chars}, {policy.max_chars}]."
         )
-    return text
+    return EntryPayload(text=raw_text, char_count=char_count, byte_count=len(encoded))
 
 
-def write_entry(output_path: Path, text: str) -> Path:
-    """Validate and write the single-sentence entry as UTF-8."""
-    validated = validate_entry(text)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(validated, encoding="utf-8", newline="\n")
-    return output_path
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Write the competition entry sentence to a UTF-8 text file."
+    )
+    parser.add_argument(
+        "output",
+        nargs="?",
+        default=DEFAULT_DESTINATION,
+        type=Path,
+        help=f"Destination file path (default: {DEFAULT_DESTINATION}).",
+    )
+    return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if len(args) > 1:
-        print("Usage: python3 main.py [output_path]", file=sys.stderr)
-        return 2
-    target = Path(args[0]) if args else DEFAULT_OUTPUT
-    write_entry(target, ENTRY)
+def emit_entry(destination: Path, payload: EntryPayload, policy: GatePolicy) -> Path:
+    """Create parent directories if needed and write the validated payload."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", encoding=policy.encoding, newline="\n") as handle:
+        handle.write(payload.text)
+    return destination
+
+
+def run(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    policy = GatePolicy()
+    payload = inspect_payload(MORNING_LIE, policy)
+    emit_entry(args.output, payload, policy)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())
