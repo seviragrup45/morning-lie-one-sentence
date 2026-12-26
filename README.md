@@ -4,11 +4,11 @@
 
 # morning-lie-one-sentence
 
-Competition entry for **One Sentence: The Lie You Tell Yourself Every Morning**.
+Submission for **One Sentence: The Lie You Tell Yourself Every Morning**.
 
 ## Entry
 
-> At 6:56 I wipe the steam off around the curled sticky note saying "Call Mom" and tell myself I'll sound less tired at six, though I re-taped it in April.
+At 6:52 I slide the pink shutoff notice back under the toaster and tell myself I'll pay it once Dave sends his half, though his keys haven't left the hook since March.
 
 ## How to Run
 
@@ -18,7 +18,7 @@ Requires Python 3 (standard library only, no network access).
 python3 main.py
 ```
 
-By default, writes the entry to `/output/entry.txt`. To write to a custom path for local testing:
+By default, writes the entry to `/output/entry.txt`. Pass a path argument for local testing:
 
 ```bash
 python3 main.py ./entry.txt
